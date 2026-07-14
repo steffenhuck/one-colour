@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The One-Colour Problem</title>
+<script data-goatcounter="https://steffenhuck.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4f1e9;
+    --ink:#26241f;
+    --soft:#6f6a5f;
+    --faint:#b8b2a4;
+    --line:#ddd7c8;
+  }
+  *{box-sizing:border-box;}
+  html{-webkit-text-size-adjust:100%;}
+  body{
+    margin:0;background:var(--paper);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,sans-serif;
+    line-height:1.5;-webkit-font-smoothing:antialiased;
+    display:flex;flex-direction:column;min-height:100vh;
+  }
+  .wrap{
+    flex:1 0 auto;width:100%;max-width:600px;margin:0 auto;
+    padding:48px 24px 40px;text-align:center;
+  }
+  .title{
+    font-family:"Spectral",Georgia,serif;
+    font-weight:500;
+    font-size:clamp(1.9rem,7vw,3rem);
+    line-height:1.05;letter-spacing:-0.01em;
+    margin:0 0 4px;white-space:nowrap;
+  }
+  @media (max-width:400px){ .title{ white-space:normal; } }
+  .title .ch{ transition:color 900ms ease; }
+  .subtitle{
+    font-family:"Spectral",serif;font-style:italic;font-weight:400;
+    font-size:1rem;color:var(--soft);margin:0 0 34px;
+  }
+
+  /* opening / difficulty screen */
+  .panel{ margin:24px auto 0;max-width:380px; }
+  .howto{ text-align:left;margin:0 auto 30px;max-width:380px; }
+  .howto p{ font-size:0.92rem;color:var(--soft);margin:0 0 12px;line-height:1.55; }
+  .howto p:last-child{ margin-bottom:0;color:var(--ink); }
+  .prompt{ font-size:0.95rem;color:var(--soft);margin:0 0 18px;text-align:center; }
+  .levels{ display:flex;flex-direction:column;gap:10px; }
+  .level{
+    font-family:"Spectral",serif;font-size:1.15rem;font-weight:500;
+    background:none;border:1px solid var(--line);color:var(--ink);
+    padding:14px 18px;border-radius:2px;cursor:pointer;
+    display:flex;justify-content:space-between;align-items:baseline;
+    transition:border-color 0.15s ease,background 0.15s ease;
+  }
+  .level:hover{ border-color:var(--ink);background:rgba(0,0,0,0.02); }
+  .level .meta{ font-family:"Inter",sans-serif;font-size:0.72rem;font-weight:400;color:var(--faint);letter-spacing:0.04em;text-transform:uppercase; }
+
+  /* game screen */
+  #game{ display:none; }
+  .status{
+    display:flex;justify-content:center;gap:28px;align-items:baseline;
+    margin:0 0 20px;font-size:0.9rem;color:var(--soft);
+  }
+  .status b{ font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums; }
+  .board{
+    display:grid;gap:3px;width:100%;max-width:392px;margin:0 auto 22px;
+  }
+  .cell{ aspect-ratio:1;border-radius:3px;transition:background 380ms ease; }
+  .cell.owned{ box-shadow:inset 0 0 0 2px rgba(244,241,233,0.9); }
+  .pills{ display:flex;gap:10px;justify-content:center;margin:0 0 20px;flex-wrap:wrap; }
+  .pill{
+    width:46px;height:46px;padding:0;border-radius:50%;cursor:pointer;
+    border:1px solid rgba(0,0,0,0.12);transition:transform 0.1s ease;
+  }
+  .pill:hover{ transform:translateY(-2px); }
+  .pill.cur{ box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--ink); }
+  .give{
+    background:none;border:none;color:var(--soft);cursor:pointer;
+    font-family:"Inter",sans-serif;font-size:0.85rem;
+    text-decoration:underline;text-underline-offset:3px;
+  }
+  .give:hover{ color:var(--ink); }
+
+  /* win screen */
+  #win{ display:none;margin-top:20px; }
+  .verdict{ font-family:"Spectral",serif;font-size:1.6rem;font-weight:500;margin:0 0 6px; }
+  .scorelabel{ font-size:0.8rem;letter-spacing:0.16em;text-transform:uppercase;color:var(--soft);margin:18px 0 0; }
+  .score{ font-family:"Spectral",serif;font-size:3.4rem;font-weight:600;line-height:1;margin:4px 0 4px;font-variant-numeric:tabular-nums; }
+  .beat{ color:#b5452f; }
+  .detail{ font-size:0.92rem;color:var(--soft);margin:0 0 26px; }
+  .again{
+    font-family:"Spectral",serif;font-size:1.05rem;font-weight:500;
+    background:var(--ink);color:var(--paper);border:none;
+    padding:12px 26px;border-radius:2px;cursor:pointer;
+  }
+  .again:hover{ background:#000; }
+
+  footer{
+    flex-shrink:0;text-align:center;padding:0 24px 34px;
+    font-weight:500;text-transform:lowercase;letter-spacing:0.42em;font-size:0.8rem;
+  }
+  footer a{ color:var(--ink);text-decoration:none;border-bottom:2px solid #b5452f;padding-bottom:1px; }
+  @media (prefers-reduced-motion: reduce){
+    .title .ch{ transition:none; }
+    .cell{ transition:none; }
+  }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <h1 class="title" id="title" aria-label="The One-Colour Problem"></h1>
+    <p class="subtitle">Make the whole board one colour.</p>
+
+    <div id="menu" class="panel">
+      <div class="howto">
+        <p>The top-left square is yours. Just that one, to start.</p>
+        <p>Press a colour below, and two things happen: your square turns that colour, and any squares right next to yours that are already that colour join your patch.</p>
+        <p>Now your patch is bigger. Press again, and your whole patch changes colour together and grabs whatever new squares are touching its edge &mdash; spreading like spilled paint.</p>
+        <p>Keep going until the whole board is a single colour. Fewer moves, higher score.</p>
+      </div>
+      <p class="prompt">Choose a difficulty to begin.</p>
+      <div class="levels">
+        <button class="level" data-level="easy">Easy<span class="meta">4 colours</span></button>
+        <button class="level" data-level="medium">Medium<span class="meta">5 colours</span></button>
+        <button class="level" data-level="hard">Hard<span class="meta">6 colours</span></button>
+      </div>
+    </div>
+
+    <div id="game">
+      <div class="status">
+        <span>Moves <b id="moves">0</b></span>
+        <span id="lvllabel">&nbsp;</span>
+      </div>
+      <div class="board" id="board"></div>
+      <div class="pills" id="pills"></div>
+      <button class="give" id="give">Give up &mdash; new board</button>
+    </div>
+
+    <div id="win">
+      <p class="verdict" id="verdict">Solved.</p>
+      <p class="scorelabel">Your score</p>
+      <p class="score" id="scoreval">100</p>
+      <p class="detail" id="detail"></p>
+      <button class="again" id="again">Play again</button>
+    </div>
+  </div>
+
+  <footer><a href="https://steffenhuck.github.io/">steffen huck</a></footer>
+
+<script>
+var DATA = {"n":7,"levels":{"easy":{"colors":4,"boards":[{"board":[[2,1,0,3,1,2,0],[1,3,2,3,1,3,2],[1,0,0,0,0,2,3],[0,3,1,1,1,3,1],[0,1,2,2,3,0,0],[2,3,0,1,2,2,0],[2,1,2,3,1,3,0]],"y":9},{"board":[[2,0,1,0,2,3,3],[0,2,1,0,3,0,0],[3,3,2,1,3,0,0],[2,0,0,3,2,0,1],[3,3,0,2,0,1,2],[1,0,1,1,1,1,1],[3,1,0,1,1,0,0]],"y":8},{"board":[[2,1,3,1,0,0,0],[3,0,2,3,1,0,0],[2,0,0,2,2,1,1],[3,3,1,2,0,1,2],[3,1,3,1,1,3,1],[1,3,3,3,1,2,0],[1,2,0,1,2,2,0]],"y":8},{"board":[[1,2,3,1,1,3,0],[3,0,3,0,0,3,2],[2,3,1,0,1,3,3],[1,0,2,0,0,1,2],[1,1,2,1,0,1,1],[0,1,3,0,1,3,3],[2,1,1,1,1,3,3]],"y":7},{"board":[[3,0,1,2,0,2,1],[0,0,2,0,1,2,1],[1,3,1,1,2,1,2],[2,3,2,1,2,2,2],[3,1,1,0,3,0,3],[1,2,1,3,3,1,1],[0,0,3,3,0,2,1]],"y":8},{"board":[[1,3,0,2,0,1,1],[2,0,1,0,3,2,1],[3,1,1,2,1,0,3],[3,1,2,3,2,0,3],[3,2,0,2,3,0,0],[2,2,2,0,0,0,3],[3,2,1,2,1,1,1]],"y":8},{"board":[[0,2,2,3,0,3,1],[1,0,1,3,1,0,0],[1,2,1,3,3,0,1],[2,2,1,0,1,2,0],[1,2,0,3,0,1,3],[0,1,1,1,3,0,3],[1,3,1,3,2,0,0]],"y":9},{"board":[[0,0,1,0,3,3,2],[0,3,2,1,2,3,1],[2,1,1,3,3,2,0],[1,1,0,1,3,3,2],[2,0,3,2,2,2,2],[3,1,3,2,1,2,0],[1,2,1,0,3,3,1]],"y":8},{"board":[[0,0,1,3,1,2,1],[0,0,1,0,1,2,3],[2,2,3,0,2,0,1],[0,3,1,0,3,3,3],[1,0,1,1,0,1,2],[1,2,3,1,1,0,3],[1,3,1,3,3,2,2]],"y":8},{"board":[[2,1,2,2,2,3,2],[1,3,1,3,0,3,0],[3,0,0,2,3,2,3],[1,2,0,2,1,0,2],[1,1,3,1,0,2,2],[3,1,1,1,1,0,2],[0,2,2,2,0,0,1]],"y":9},{"board":[[2,1,1,1,3,3,0],[0,3,0,2,2,3,3],[3,1,3,3,0,0,1],[3,2,0,1,2,0,3],[3,2,0,0,0,0,1],[3,3,0,1,0,0,2],[1,3,0,0,2,2,3]],"y":7},{"board":[[1,0,1,0,0,1,3],[0,1,2,2,2,0,1],[0,3,3,0,2,2,1],[1,1,0,3,0,3,0],[2,1,3,0,3,2,2],[3,2,3,2,2,3,0],[3,0,3,1,1,0,2]],"y":9},{"board":[[2,2,1,2,1,3,0],[2,2,0,2,3,1,2],[2,0,2,2,3,1,0],[2,3,3,2,2,1,3],[0,3,0,0,0,0,0],[2,2,1,2,0,1,1],[0,3,1,3,1,0,0]],"y":7},{"board":[[2,2,1,0,1,1,2],[2,3,0,0,1,2,2],[3,0,3,1,3,2,2],[3,0,2,1,0,0,1],[3,2,3,3,2,2,2],[3,1,2,1,3,3,0],[3,1,1,2,3,0,2]],"y":8},{"board":[[0,0,3,1,0,2,3],[0,0,2,1,0,1,3],[1,0,1,3,0,2,0],[2,3,3,2,0,3,0],[3,2,2,1,1,0,3],[0,0,3,1,1,0,1],[3,3,2,0,1,3,2]],"y":9},{"board":[[2,3,1,3,2,0,2],[1,1,3,0,0,2,1],[2,0,1,2,2,0,1],[0,3,3,3,2,0,3],[1,1,0,2,3,2,1],[2,1,2,3,3,3,3],[2,0,3,1,3,0,3]],"y":9},{"board":[[2,0,3,2,1,2,3],[2,1,1,0,0,3,2],[2,0,3,2,3,1,0],[1,2,1,0,3,2,2],[1,3,2,2,1,2,0],[2,1,2,0,1,2,2],[2,2,0,3,0,0,1]],"y":7},{"board":[[1,0,3,2,1,0,0],[3,1,3,0,1,3,1],[0,2,2,0,3,0,2],[3,0,3,1,3,3,1],[2,3,2,2,0,3,2],[1,3,3,1,0,3,1],[2,2,0,2,0,3,1]],"y":9}]},"medium":{"colors":5,"boards":[{"board":[[1,2,2,1,2,2,2],[3,1,2,0,4,1,3],[3,4,4,2,2,3,1],[1,4,2,2,0,1,4],[2,0,0,4,3,4,2],[0,2,1,2,4,3,2],[1,4,1,4,3,1,3]],"y":11},{"board":[[0,2,4,4,4,3,3],[4,3,2,2,1,1,1],[0,4,4,4,4,3,3],[3,4,4,0,2,1,2],[3,4,0,4,2,1,2],[4,3,4,3,1,0,4],[4,1,3,2,2,1,4]],"y":10},{"board":[[2,1,0,4,3,1,1],[4,0,2,2,1,0,4],[4,1,2,2,1,2,4],[2,1,3,4,3,2,3],[3,4,2,4,4,1,0],[0,2,1,1,1,0,1],[3,4,2,3,1,0,0]],"y":10},{"board":[[4,1,2,3,0,3,0],[4,4,4,3,3,3,1],[1,1,3,2,1,4,2],[0,4,0,2,3,0,2],[1,1,1,4,0,0,2],[4,0,0,0,4,2,3],[2,3,4,1,4,0,3]],"y":9},{"board":[[2,1,0,2,0,0,0],[4,3,4,1,2,3,2],[2,4,3,3,4,4,0],[4,3,0,3,0,1,2],[1,2,3,3,3,2,4],[2,1,3,0,2,1,3],[4,0,4,0,2,4,3]],"y":11},{"board":[[1,0,3,4,4,3,1],[3,0,3,0,3,0,1],[3,2,4,4,2,2,1],[2,4,1,2,1,1,2],[1,3,3,1,0,4,1],[4,3,0,3,2,1,3],[0,0,2,2,2,1,4]],"y":11},{"board":[[1,1,2,4,4,1,4],[2,0,2,4,1,0,1],[4,3,0,2,3,0,3],[4,3,4,0,0,3,4],[2,4,4,1,4,3,2],[2,0,4,2,4,2,1],[3,2,1,4,4,0,0]],"y":11},{"board":[[0,0,0,4,0,4,3],[2,1,2,1,3,0,0],[1,1,1,3,1,4,3],[1,0,2,0,1,1,3],[4,1,1,2,0,0,0],[2,4,0,4,3,3,3],[1,4,1,3,4,4,2]],"y":10},{"board":[[0,3,2,2,0,0,1],[0,4,2,3,0,2,4],[0,3,3,0,3,0,0],[1,0,1,0,3,2,2],[3,3,2,2,3,3,4],[0,3,4,3,2,3,3],[3,4,1,2,0,4,2]],"y":9},{"board":[[1,4,4,2,0,0,2],[2,4,4,1,4,4,4],[2,0,3,2,0,2,1],[4,4,2,4,4,0,0],[0,4,1,4,4,1,1],[2,0,4,3,3,3,4],[0,4,1,2,2,0,2]],"y":9},{"board":[[2,4,0,2,1,3,1],[3,2,1,2,0,1,0],[4,2,4,3,3,1,3],[2,2,4,4,2,2,1],[2,0,2,1,1,4,0],[2,3,4,0,1,0,3],[4,3,3,3,1,4,1]],"y":10},{"board":[[3,1,3,4,2,4,3],[2,3,1,0,0,4,2],[3,2,3,0,4,4,1],[3,0,4,4,2,2,0],[3,1,4,2,0,3,3],[1,1,2,2,2,0,2],[0,1,2,3,3,4,4]],"y":10},{"board":[[4,1,3,4,4,2,1],[1,2,3,0,0,2,2],[3,3,0,4,1,3,0],[4,1,2,2,0,1,2],[1,2,4,0,4,3,2],[4,4,2,1,1,2,2],[1,3,1,3,4,2,3]],"y":10},{"board":[[1,0,0,1,1,3,0],[3,2,4,2,3,1,1],[2,0,0,4,0,3,0],[1,3,0,2,1,3,2],[1,2,1,1,3,2,1],[4,3,2,2,1,3,2],[0,2,1,1,3,2,0]],"y":11},{"board":[[3,2,3,0,1,0,1],[0,0,4,3,2,3,4],[2,4,4,2,4,1,4],[2,4,1,4,1,2,1],[0,4,2,3,2,2,1],[2,1,0,2,0,2,2],[2,2,4,4,4,4,3]],"y":10},{"board":[[4,2,0,2,2,4,0],[3,3,2,0,3,3,0],[4,0,2,3,4,3,1],[2,3,0,3,4,4,0],[1,1,3,4,4,0,3],[4,0,3,2,4,4,0],[1,4,2,4,4,1,2]],"y":10},{"board":[[4,1,0,3,3,3,1],[2,0,3,0,4,0,2],[2,3,4,3,1,1,2],[2,3,2,4,2,1,2],[1,0,4,1,0,0,3],[0,0,1,0,4,3,3],[2,0,1,0,0,3,3]],"y":10},{"board":[[4,1,2,2,0,0,0],[4,0,3,0,4,1,4],[4,1,4,2,0,4,3],[0,2,4,0,3,3,2],[0,2,2,0,4,1,2],[1,4,0,3,3,1,4],[0,0,0,1,1,0,3]],"y":10}]},"hard":{"colors":6,"boards":[{"board":[[0,1,5,1,0,4,4],[2,4,4,3,1,3,3],[4,0,2,4,4,5,0],[4,0,5,3,1,3,2],[0,4,5,3,2,5,0],[1,1,2,1,1,1,4],[2,0,5,1,5,5,4]],"y":12},{"board":[[5,2,4,1,5,0,2],[2,5,5,1,5,2,0],[5,3,1,2,4,1,0],[5,5,5,1,3,0,1],[3,0,2,4,5,1,1],[5,5,0,5,3,0,0],[2,1,1,2,1,5,5]],"y":12},{"board":[[0,4,4,5,0,2,4],[5,0,0,2,1,4,5],[1,5,3,0,3,4,1],[4,1,5,4,0,0,3],[3,1,1,4,3,5,2],[4,3,2,0,3,5,3],[3,0,4,2,3,3,0]],"y":13},{"board":[[1,3,4,5,1,2,4],[4,3,4,5,0,2,5],[1,1,2,2,5,2,5],[5,1,2,3,2,0,4],[2,1,2,5,2,4,1],[4,5,2,2,3,4,0],[1,0,5,5,0,2,5]],"y":11},{"board":[[2,4,0,3,3,1,0],[2,1,2,4,1,3,2],[0,1,5,5,3,5,5],[2,4,2,5,1,5,3],[2,4,1,4,3,0,0],[0,1,3,2,5,3,4],[5,4,1,3,0,3,2]],"y":12},{"board":[[2,1,3,5,3,3,4],[1,5,1,5,4,1,0],[5,5,0,3,1,0,0],[3,2,4,5,3,2,0],[0,0,2,3,1,0,3],[3,5,2,0,4,5,2],[1,3,5,3,2,5,0]],"y":14},{"board":[[4,5,0,0,0,2,1],[0,4,1,5,4,5,1],[1,0,0,2,2,4,4],[4,2,3,4,3,1,1],[2,3,3,5,1,3,3],[2,4,2,1,2,5,2],[2,3,1,1,4,5,2]],"y":11},{"board":[[5,2,3,4,2,0,2],[2,4,4,3,5,1,4],[5,3,0,3,1,4,5],[5,5,1,0,2,3,0],[5,3,1,5,2,0,5],[0,1,4,5,4,0,1],[2,1,2,3,0,1,4]],"y":13},{"board":[[3,4,4,0,2,5,1],[4,3,2,5,1,0,2],[3,0,3,5,2,2,1],[2,1,0,4,5,0,4],[3,5,0,2,3,3,0],[0,4,0,0,0,5,3],[2,2,0,0,0,1,3]],"y":12},{"board":[[4,3,1,3,4,4,4],[4,1,2,1,2,1,2],[5,4,5,3,4,5,4],[1,5,2,2,0,3,3],[5,1,5,0,2,2,3],[4,2,2,5,0,2,3],[0,0,5,4,4,0,4]],"y":13},{"board":[[2,5,1,4,5,2,3],[4,5,4,5,5,4,3],[1,1,4,2,4,3,0],[5,2,2,5,1,5,4],[0,2,2,0,2,2,0],[4,2,0,3,0,5,4],[4,1,2,1,0,5,0]],"y":12},{"board":[[5,5,0,3,4,2,5],[1,2,4,5,3,1,3],[3,4,5,5,0,4,5],[2,2,1,0,4,3,5],[0,0,1,1,3,0,5],[0,3,5,4,2,4,3],[2,2,5,4,5,1,2]],"y":11},{"board":[[2,0,4,2,3,0,5],[5,4,0,0,1,1,2],[5,1,4,5,2,3,0],[4,2,1,1,5,5,1],[3,4,2,5,4,5,1],[5,4,0,5,2,1,2],[5,5,5,2,5,1,4]],"y":12},{"board":[[3,2,5,3,5,1,5],[0,0,4,5,5,5,2],[5,3,1,3,3,2,2],[0,4,1,4,1,3,1],[1,1,1,2,4,4,4],[4,3,5,1,1,2,1],[3,0,4,1,1,1,1]],"y":11},{"board":[[3,1,4,3,4,4,1],[2,5,1,2,2,3,5],[5,4,3,1,2,1,5],[1,2,0,0,1,5,2],[1,1,4,1,2,5,3],[2,3,3,5,1,2,2],[0,5,0,2,2,4,0]],"y":12},{"board":[[5,4,3,3,4,2,0],[2,5,1,1,3,1,0],[2,2,3,1,5,5,2],[5,5,4,2,5,2,0],[3,1,0,5,5,1,0],[5,1,3,0,1,2,1],[3,0,1,5,1,0,4]],"y":11},{"board":[[5,1,1,5,5,5,3],[5,5,4,1,1,0,1],[4,3,3,0,2,1,0],[4,5,2,0,2,5,2],[1,4,3,4,4,0,3],[1,0,1,3,2,0,4],[1,2,0,4,1,2,4]],"y":11},{"board":[[4,4,2,1,4,3,4],[0,3,2,5,4,4,5],[3,3,3,4,3,2,3],[4,3,5,1,2,4,2],[4,1,4,3,5,5,4],[4,1,0,4,4,1,3],[5,0,4,1,5,0,0]],"y":12}]}}};
+var PAL = ["#b5452f", "#d99a3b", "#2f8f78", "#2f5d8f", "#7a4a78", "#5a6b70"];
+var N = DATA.n;
+
+/* ---------- animated title ---------- */
+(function(){
+  var text="The One-Colour Problem";
+  var el=document.getElementById("title");
+  var reduce=window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var spans=[];
+  for(var i=0;i<text.length;i++){
+    var s=document.createElement("span");
+    if(text[i]===" "){ s.innerHTML="&nbsp;"; }
+    else { s.textContent=text[i]; s.className="ch"; spans.push(s); }
+    el.appendChild(s);
+  }
+  var ink=getComputedStyle(document.documentElement).getPropertyValue("--ink").trim();
+  if(reduce){ spans.forEach(function(s){s.style.color=ink;}); return; }
+  // whole word always ONE colour, drifting slowly around the hue wheel,
+  // held in the muted-jewel register (constant sat/light) so it stays
+  // legible on the bone paper and never turns pale or muddy.
+  var SAT=0.44, LIGHT=0.36;      // muted, dark enough to read
+  var PERIOD=48000;              // ms for a full trip round the spectrum
+  function hsl(h){ return "hsl("+Math.round(h)+","+Math.round(SAT*100)+"%,"+Math.round(LIGHT*100)+"%)"; }
+  var start=null;
+  function frame(ts){
+    if(start===null)start=ts;
+    var t=((ts-start)%PERIOD)/PERIOD;   // 0..1
+    var hue=t*360;
+    var col=hsl(hue);
+    for(var i=0;i<spans.length;i++){ spans[i].style.color=col; }
+    requestAnimationFrame(frame);
+  }
+  spans.forEach(function(s){ s.style.transition="none"; s.style.color=ink; });
+  requestAnimationFrame(frame);
+})();
+
+/* ---------- game ---------- */
+var grid=[], moves=0, curY=0, level="", boardIdx=0, ncolors=4, done=false;
+var boardEl=document.getElementById("board");
+var pillsEl=document.getElementById("pills");
+
+function show(id){ ["menu","game","win"].forEach(function(x){ document.getElementById(x).style.display = (x===id?"block":"none"); }); }
+
+function blobMask(){
+  var col=grid[0][0];
+  var seen=[];for(var r=0;r<N;r++){seen.push([]);for(var c=0;c<N;c++)seen[r].push(false);}
+  var st=[[0,0]];seen[0][0]=true;
+  while(st.length){var p=st.pop(),r=p[0],c=p[1];
+    [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(q){
+      var nr=q[0],nc=q[1];
+      if(nr>=0&&nr<N&&nc>=0&&nc<N&&!seen[nr][nc]&&grid[nr][nc]===col){seen[nr][nc]=true;st.push([nr,nc]);}
+    });
+  }
+  return seen;
+}
+function frontier(){
+  var mask=blobMask(),col=grid[0][0],set={};
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(mask[r][c]){
+    [[r-1,c],[r+1,c],[r,c-1],[r,c+1]].forEach(function(q){
+      var nr=q[0],nc=q[1];
+      if(nr>=0&&nr<N&&nc>=0&&nc<N&&!mask[nr][nc])set[grid[nr][nc]]=true;
+    });
+  }
+  delete set[col];return set;
+}
+function allSame(){var f=grid[0][0];for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(grid[r][c]!==f)return false;return true;}
+
+function startLevel(lv){
+  level=lv;
+  var lset=DATA.levels[lv];
+  ncolors=lset.colors;
+  var pick=lset.boards[Math.floor(Math.random()*lset.boards.length)];
+  grid=pick.board.map(function(row){return row.slice();});
+  curY=pick.y;
+  moves=0;done=false;
+  document.getElementById("lvllabel").textContent = lv.charAt(0).toUpperCase()+lv.slice(1);
+  show("game");render();
+}
+
+function flood(col){
+  if(done)return;
+  if(col===grid[0][0])return;
+  var mask=blobMask();
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++)if(mask[r][c])grid[r][c]=col;
+  moves++;
+  document.getElementById("moves").textContent=moves;
+  render();
+  if(allSame()){ done=true; setTimeout(finish,450); }
+}
+
+function finish(){
+  var score=Math.round(100*curY/moves);
+  document.getElementById("scoreval").textContent=score;
+  var beat = moves<curY;
+  var v=document.getElementById("verdict");
+  var sc=document.getElementById("scoreval");
+  if(beat){
+    v.textContent="You beat the machine.";
+    sc.className="score beat";
+    document.getElementById("detail").textContent="You solved it in "+moves+" moves. Our solver needed "+curY+".";
+  } else if(moves===curY){
+    v.textContent="You matched the machine.";
+    sc.className="score";
+    document.getElementById("detail").textContent="You solved it in "+moves+" moves — exactly as our solver did.";
+  } else {
+    v.textContent="Solved.";
+    sc.className="score";
+    document.getElementById("detail").textContent="You solved it in "+moves+" moves. Our solver needed "+curY+".";
+  }
+  show("win");
+}
+
+function render(){
+  var mask=blobMask();
+  if(boardEl.children.length!==N*N){
+    boardEl.innerHTML="";boardEl.style.gridTemplateColumns="repeat("+N+",1fr)";
+    for(var i=0;i<N*N;i++){var d=document.createElement("div");d.className="cell";boardEl.appendChild(d);}
+  }
+  for(var r=0;r<N;r++)for(var c=0;c<N;c++){
+    var cell=boardEl.children[r*N+c];
+    cell.style.background=PAL[grid[r][c]];
+    if(mask[r][c])cell.classList.add("owned");else cell.classList.remove("owned");
+  }
+  var fr=frontier(),cur=grid[0][0];
+  pillsEl.innerHTML="";
+  for(var k=0;k<ncolors;k++){(function(idx){
+    var b=document.createElement("button");
+    b.className="pill"+(idx===cur?" cur":"");
+    b.style.background=PAL[idx];
+    b.setAttribute("aria-label","colour "+(idx+1));
+    b.onclick=function(){flood(idx);};
+    pillsEl.appendChild(b);
+  })(k);}
+}
+
+Array.prototype.forEach.call(document.querySelectorAll(".level"),function(btn){
+  btn.onclick=function(){ startLevel(btn.getAttribute("data-level")); };
+});
+document.getElementById("give").onclick=function(){ show("menu"); };
+document.getElementById("again").onclick=function(){ show("menu"); };
+show("menu");
+</script>
+</body>
+</html>
